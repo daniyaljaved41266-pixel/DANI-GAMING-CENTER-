@@ -1,0 +1,6 @@
+{
+  "name": "DANI GAMING",
+  "description": "A premium black, red, and dark grey gaming platform featuring curated action, adventure, horror, racing, and shooting titles with instant playable browser experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
