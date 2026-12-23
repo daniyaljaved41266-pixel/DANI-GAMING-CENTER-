@@ -23,7 +23,7 @@ export function ContactSection({ onNotify }: ContactSectionProps) {
     if (!form.name.trim()) next.name = 'Please enter your name.';
     if (!form.email.trim()) {
       next.email = 'Please enter your email address.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
       next.email = 'Please enter a valid email address.';
     }
     if (form.message.trim().length < 12) {

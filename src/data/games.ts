@@ -1,6 +1,12 @@
 import { GameItem, GenreInfo } from '../types/gaming';
+import heroGamingArena from '../assets/images/hero_gaming_arena_1797875448052.jpg';
+import gameActionBlade from '../assets/images/game_action_blade_1797875448990.jpg';
+import gameAdventureRuins from '../assets/images/game_adventure_ruins_1797875448094.jpg';
+import gameHorrorCorridor from '../assets/images/game_horror_corridor_1797875449612.jpg';
+import gameRacingApex from '../assets/images/game_racing_apex_1797875451275.jpg';
+import gameShootingBreach from '../assets/images/game_shooting_breach_1797875449458.jpg';
 
-export const HERO_IMAGE = '/src/assets/images/hero_gaming_arena_1797875448052.jpg';
+export const HERO_IMAGE = heroGamingArena;
 
 export const GENRE_SECTIONS: GenreInfo[] = [
   {
@@ -54,7 +60,7 @@ export const GAMES: GameItem[] = [
       'Defend the rain-drenched rooftop arena by slicing incoming assault drones and chaining strike combos.',
     fullDescription:
       'Perched high above a storm-lit skyline, Crimson Blade drops you into an unforgiving survival clash. Move swiftly across the obsidian deck, slash hostile crimson drones before they breach your perimeter, and trigger sweeping dash strikes to keep your combo multiplier soaring.',
-    image: '/src/assets/images/game_action_blade_1797875448990.jpg',
+    image: gameActionBlade,
     featured: true,
     trending: true,
     rating: 4.9,
@@ -86,7 +92,7 @@ export const GAMES: GameItem[] = [
       'Tear through a flooded midnight switchback at lethal speeds, threading traffic and hitting nitro strips.',
     fullDescription:
       'Rain hammers the tarmac as you strap into an aerodynamic matte-black hypercar. Slide cleanly between dark asphalt lanes, dodge heavy blockade rigs and cruisers, collect glowing crimson boost chevrons, and drive your speed indicator deeper into the redline.',
-    image: '/src/assets/images/game_racing_apex_1797875451275.jpg',
+    image: gameRacingApex,
     featured: false,
     trending: true,
     rating: 4.8,
@@ -118,7 +124,7 @@ export const GAMES: GameItem[] = [
       'Clear a dark steel bunker with laser-sighted precision shots, armored drone takedowns, and crisp reloads.',
     fullDescription:
       'Visibility is low inside the underground foundry. Track tactical targets emerging from drifting smoke, land critical center-core shots for double points, watch your magazine count carefully, and slam in a fresh mag before the next wave closes the gap.',
-    image: '/src/assets/images/game_shooting_breach_1797875449458.jpg',
+    image: gameShootingBreach,
     featured: false,
     trending: true,
     rating: 4.9,
@@ -150,7 +156,7 @@ export const GAMES: GameItem[] = [
       'Venture past colossal basalt ruins to harvest crimson relics while outrunning collapsing magma traps.',
     fullDescription:
       'Beneath the ash clouds sits an ancient temple etched with molten cracks. Guide your lantern-bearer across treacherous chamber floors, gather glowing obsidian relics to unlock deeper descents, and slip past surging magma fissures and falling stone pillars.',
-    image: '/src/assets/images/game_adventure_ruins_1797875448094.jpg',
+    image: gameAdventureRuins,
     featured: false,
     trending: true,
     rating: 4.8,
@@ -182,7 +188,7 @@ export const GAMES: GameItem[] = [
       'Sweep a narrow beam through suffocating darkness to spot and banish approaching corridor phantoms.',
     fullDescription:
       'The emergency beacon flickered out minutes ago. Standing alone inside a flooded concrete ward, your lone flashlight cone is the only thing pushing back what moves in the fog. Shine the beam directly on lurking shadows to burn them away while preserving battery life.',
-    image: '/src/assets/images/game_horror_corridor_1797875449612.jpg',
+    image: gameHorrorCorridor,
     featured: false,
     trending: false,
     rating: 4.7,

@@ -92,6 +92,14 @@ export default function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
+  useEffect(() => {
+    const modalOpen = Boolean(selectedDetail || playingGame);
+    document.body.style.overflow = modalOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [selectedDetail, playingGame]);
+
   const showToast = useCallback((message: string) => {
     setToast(message);
   }, []);

@@ -26,10 +26,8 @@ export function GameDetailModal({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = '';
     };
   }, [game, onClose]);
 

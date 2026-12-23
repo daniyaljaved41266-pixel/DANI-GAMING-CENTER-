@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, ArrowRight, Check } from 'lucide-react';
 import { HERO_IMAGE } from '../data/games';
 import { sound } from '../utils/sound';
@@ -63,6 +63,15 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const unlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (unlockTimerRef.current) {
+        clearTimeout(unlockTimerRef.current);
+      }
+    };
+  }, []);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -139,14 +148,13 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
 
       sound.boost();
       setUnlocking(true);
-      setTimeout(() => {
+      unlockTimerRef.current = setTimeout(() => {
         onAuthenticated(cleanEmail);
       }, 920);
     } catch {
-      // Fallback safely so user is never locked out of their own site
       sound.boost();
       setUnlocking(true);
-      setTimeout(() => {
+      unlockTimerRef.current = setTimeout(() => {
         onAuthenticated(cleanEmail);
       }, 920);
     }

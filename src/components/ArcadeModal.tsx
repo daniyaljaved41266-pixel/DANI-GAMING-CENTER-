@@ -117,10 +117,8 @@ export function ArcadeModal({
       }
     };
     window.addEventListener('keydown', handleGlobalKey);
-    document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', handleGlobalKey);
-      document.body.style.overflow = '';
     };
   }, [game, onClose]);
 
@@ -172,6 +170,11 @@ export function ArcadeModal({
     const endRun = (computedScore: number) => {
       const clean = Math.max(0, Math.round(computedScore));
       sound.gameOver();
+      setHud((prev) => ({
+        ...prev,
+        score: clean,
+        integrity: 0,
+      }));
       setFinalScore(clean);
       if (clean > highScoreRef.current) {
         setIsNewRecord(true);
@@ -323,19 +326,20 @@ export function ArcadeModal({
     const getCanvasCoords = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
       return {
-        x: ((clientX - rect.left) / rect.width) * W,
-        y: ((clientY - rect.top) / rect.height) * H,
+        x: ((clientX - rect.left) / (rect.width || 1)) * W,
+        y: ((clientY - rect.top) / (rect.height || 1)) * H,
       };
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       const lower = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(lower)) {
-        e.preventDefault();
-      }
       keys.add(lower);
 
       if (phaseRef.current !== 'PLAYING') return;
+
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(lower)) {
+        e.preventDefault();
+      }
 
       if (game.playMode === 'slash') {
         if (lower === ' ') triggerSlash();
@@ -432,8 +436,13 @@ export function ArcadeModal({
       }
     };
 
+    const onBlur = () => {
+      keys.clear();
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerdown', onPointerDown);
 
@@ -1195,6 +1204,7 @@ export function ArcadeModal({
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
     };
