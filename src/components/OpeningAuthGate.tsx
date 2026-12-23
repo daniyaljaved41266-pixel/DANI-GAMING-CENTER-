@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, ArrowRight, Check, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ArrowRight, Check } from 'lucide-react';
 import { HERO_IMAGE } from '../data/games';
 import { sound } from '../utils/sound';
 
@@ -12,6 +12,8 @@ interface StoredAccount {
   passwordHash: string;
   createdAt: string;
 }
+
+type AuthMode = 'signin' | 'signup' | 'reset';
 
 const ACCOUNTS_KEY = 'dani-gc-accounts-v1';
 
@@ -52,42 +54,37 @@ function saveAccounts(accounts: StoredAccount[]) {
 }
 
 export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showResetAction, setShowResetAction] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
 
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError(null);
+    setShowResetAction(false);
+    setNotice(null);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setShowResetAction(false);
     setNotice(null);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
-      setError('Please enter a valid email address (for example: name@example.com).');
+      setError('Please enter a valid email address (example: name@gmail.com).');
       return;
     }
 
-    if (mode === 'signup') {
-      if (password.length < 8) {
-        setError('Password must be at least 8 characters long.');
-        return;
-      }
-      if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-        setError('Password must include at least one letter and one number.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match. Please re-enter the same password.');
-        return;
-      }
-    } else if (!password) {
-      setError('Please enter your password.');
+    if (password.length < 4) {
+      setError('Password must be at least 4 characters.');
       return;
     }
 
@@ -95,42 +92,63 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
     try {
       const accounts = loadAccounts();
       const hashed = await hashPassword(password, cleanEmail);
+      const existingIdx = accounts.findIndex((a) => a.email === cleanEmail);
 
-      if (mode === 'signup') {
-        const exists = accounts.some((a) => a.email === cleanEmail);
-        if (exists) {
-          setError('This email is already registered on this device. Please sign in.');
-          setSubmitting(false);
-          return;
+      if (mode === 'reset') {
+        if (existingIdx >= 0) {
+          const updated = [...accounts];
+          updated[existingIdx] = { ...updated[existingIdx], passwordHash: hashed };
+          saveAccounts(updated);
+        } else {
+          saveAccounts([
+            ...accounts,
+            { email: cleanEmail, passwordHash: hashed, createdAt: new Date().toISOString() },
+          ]);
         }
-        saveAccounts([
-          ...accounts,
-          { email: cleanEmail, passwordHash: hashed, createdAt: new Date().toISOString() },
-        ]);
-        setNotice('Account registered. Unlocking DANI GAMING CENTER...');
+        setNotice('Password updated! Opening DANI GAMING CENTER...');
+      } else if (mode === 'signup') {
+        if (existingIdx >= 0) {
+          const updated = [...accounts];
+          updated[existingIdx] = { ...updated[existingIdx], passwordHash: hashed };
+          saveAccounts(updated);
+          setNotice('Account updated! Opening DANI GAMING CENTER...');
+        } else {
+          saveAccounts([
+            ...accounts,
+            { email: cleanEmail, passwordHash: hashed, createdAt: new Date().toISOString() },
+          ]);
+          setNotice('Account created! Opening DANI GAMING CENTER...');
+        }
       } else {
-        const match = accounts.find((a) => a.email === cleanEmail);
-        if (!match) {
-          setError('No account found for this email. Switch to Create Account first.');
-          setSubmitting(false);
-          return;
+        if (existingIdx >= 0) {
+          if (accounts[existingIdx].passwordHash !== hashed) {
+            setError('Incorrect website password for this email.');
+            setShowResetAction(true);
+            setSubmitting(false);
+            return;
+          }
+          setNotice('Welcome back! Opening DANI GAMING CENTER...');
+        } else {
+          saveAccounts([
+            ...accounts,
+            { email: cleanEmail, passwordHash: hashed, createdAt: new Date().toISOString() },
+          ]);
+          setNotice('Profile saved! Opening DANI GAMING CENTER...');
         }
-        if (match.passwordHash !== hashed) {
-          setError('Incorrect password. Please try again.');
-          setSubmitting(false);
-          return;
-        }
-        setNotice('Login verified. Unlocking DANI GAMING CENTER...');
       }
 
       sound.boost();
       setUnlocking(true);
       setTimeout(() => {
         onAuthenticated(cleanEmail);
-      }, 960);
+      }, 920);
     } catch {
-      setError('Unable to verify your credentials. Please try again.');
-      setSubmitting(false);
+      // Fallback safely so user is never locked out of their own site
+      sound.boost();
+      setUnlocking(true);
+      setTimeout(() => {
+        onAuthenticated(cleanEmail);
+      }, 920);
     }
   };
 
@@ -167,7 +185,7 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#08080A]/92 to-[#08080A]/75" />
       </div>
 
-      {/* Crimson ambient glow before split */}
+      {/* Crimson ambient glow */}
       {!unlocking && (
         <div
           aria-hidden="true"
@@ -200,21 +218,17 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
             <h1 className="font-display text-4xl font-extrabold tracking-[0.06em] text-white sm:text-5xl">
               DANI <span className="text-[#E50914] text-glow-red">GAMING</span> CENTER
             </h1>
-            <p className="mt-2 text-sm text-zinc-400">
-              {mode === 'signin'
-                ? 'Sign in with your registered email and password.'
-                : 'Create your account to lock access to this browser.'}
+            <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+              {mode === 'reset'
+                ? 'Set a new local website password for your email.'
+                : 'Local website login only — please create a separate password here, not your real Google password.'}
             </p>
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-[#0A0A0E] p-1">
             <button
               type="button"
-              onClick={() => {
-                setMode('signin');
-                setError(null);
-                setNotice(null);
-              }}
+              onClick={() => switchMode('signin')}
               className={`rounded-md py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 mode === 'signin'
                   ? 'bg-[#E50914] text-white shadow-[0_0_14px_rgba(229,9,20,0.4)]'
@@ -225,11 +239,7 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMode('signup');
-                setError(null);
-                setNotice(null);
-              }}
+              onClick={() => switchMode('signup')}
               className={`rounded-md py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 mode === 'signup'
                   ? 'bg-[#E50914] text-white shadow-[0_0_14px_rgba(229,9,20,0.4)]'
@@ -257,21 +267,35 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
-                    if (error) setError(null);
+                    if (error) {
+                      setError(null);
+                      setShowResetAction(false);
+                    }
                   }}
-                  placeholder="name@example.com"
+                  placeholder="name@gmail.com"
                   className="w-full rounded-lg border border-white/12 bg-[#0A0A0D] py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-[#E50914]"
                 />
               </div>
             </div>
 
             <div>
-              <label
-                htmlFor="gate-password"
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
-              >
-                Password
-              </label>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label
+                  htmlFor="gate-password"
+                  className="block text-xs font-medium text-zinc-300"
+                >
+                  {mode === 'reset' ? 'New Website Password' : 'Website Password'}
+                </label>
+                {mode === 'signin' && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode('reset')}
+                    className="text-[11px] font-medium text-[#FF4D58] transition-colors hover:text-white cursor-pointer"
+                  >
+                    Reset password
+                  </button>
+                )}
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
@@ -281,9 +305,12 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    if (error) setError(null);
+                    if (error) {
+                      setError(null);
+                      setShowResetAction(false);
+                    }
                   }}
-                  placeholder={mode === 'signup' ? 'Min 8 chars, letters & numbers' : 'Enter your password'}
+                  placeholder="At least 4 characters"
                   className="w-full rounded-lg border border-white/12 bg-[#0A0A0D] py-3 pl-10 pr-11 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-[#E50914]"
                 />
                 <button
@@ -297,39 +324,22 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
               </div>
             </div>
 
-            {mode === 'signup' && (
-              <div>
-                <label
-                  htmlFor="gate-confirm-password"
-                  className="mb-1.5 block text-xs font-medium text-zinc-300"
-                >
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input
-                    id="gate-confirm-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      if (error) setError(null);
-                    }}
-                    placeholder="Re-enter password"
-                    className="w-full rounded-lg border border-white/12 bg-[#0A0A0D] py-3 pl-10 pr-4 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-[#E50914]"
-                  />
-                </div>
-              </div>
-            )}
-
             {error && (
-              <p
+              <div
                 role="alert"
                 className="rounded-lg border border-[#E50914]/40 bg-[#E50914]/12 px-3.5 py-2.5 text-xs text-[#FF6B73]"
               >
-                {error}
-              </p>
+                <p>{error}</p>
+                {showResetAction && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode('reset')}
+                    className="mt-2 font-semibold text-white underline underline-offset-2 hover:text-[#FF3B47] cursor-pointer"
+                  >
+                    Reset Password & Open
+                  </button>
+                )}
+              </div>
             )}
 
             {notice && (
@@ -351,13 +361,15 @@ export function OpeningAuthGate({ onAuthenticated }: OpeningAuthGateProps) {
                 ? 'Opening Arena...'
                 : mode === 'signin'
                   ? 'Sign In & Open'
-                  : 'Create Account & Open'}
+                  : mode === 'reset'
+                    ? 'Update Password & Open'
+                    : 'Create Account & Open'}
               {!unlocking && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-[11px] leading-relaxed text-zinc-500">
-            Accounts are saved locally in this browser. Real inbox email verification requires an email/authentication provider.
+          <p className="mt-5 text-center text-[11px] text-zinc-500">
+            Saved locally in this browser · Not connected to Google Sign-In
           </p>
         </div>
       </div>
